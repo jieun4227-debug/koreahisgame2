@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>조선 특파원 탈출기 (주관식)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Serif KR', serif;
+            background-color: #f4ece1;
+            background-image: url('https://www.transparenttextures.com/patterns/natural-paper.png');
+        }
+        .quiz-image-container {
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #ffffff;
+            border: 2px solid #8b4513;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+        .quiz-image-container img {
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+        }
+        .custom-button {
+            background-color: #4a3728;
+            color: white;
+            transition: all 0.3s;
+        }
+        .custom-button:hover {
+            background-color: #2d2118;
+            transform: translateY(-2px);
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="max-w-2xl w-full bg-[#fdfaf5] p-8 rounded-lg shadow-2xl border-4 border-[#8b4513] relative">
+        
+        <!-- 로그인 화면 -->
+        <div id="screen-login" class="text-center">
+            <h1 class="text-3xl font-bold mb-4 text-[#4a3728]">📜 조선 특파원 탈출기</h1>
+            <p class="mb-2 text-[#6d4c41]">1860년대 조선, 당신은 첩자로 몰렸습니다.</p>
+            <p class="mb-8 text-[#8b4513] font-bold">주관식 퀴즈 15개를 맞혀 현대로 돌아가십시오!</p>
+            
+            <div class="space-y-4 max-w-xs mx-auto">
+                <input type="text" id="input-student-id" placeholder="학번 (예: 10101)" class="w-full p-3 border-2 border-[#d2b48c] rounded bg-[#fffdfa] focus:outline-none focus:border-[#8b4513]">
+                <input type="text" id="input-name" placeholder="이름" class="w-full p-3 border-2 border-[#d2b48c] rounded bg-[#fffdfa] focus:outline-none focus:border-[#8b4513]">
+                <button onclick="startGame()" class="w-full custom-button py-3 rounded-lg font-bold text-lg">임무 시작</button>
+            </div>
+            
+            <button onclick="showAdminPrompt()" class="mt-8 text-xs text-[#d2b48c] underline">관리자 접속</button>
+        </div>
+
+        <!-- 퀴즈 화면 -->
+        <div id="screen-quiz" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                <span id="quiz-progress" class="text-[#8b4513] font-bold text-lg">문항: 1/15</span>
+            </div>
+            
+            <div class="quiz-image-container">
+                <img id="quiz-image" src="" alt="역사 이미지" onerror="this.src='https://via.placeholder.com/400x300?text=이미지를+불러올+수+없습니다'">
+            </div>
+            
+            <h2 id="quiz-question" class="text-xl font-bold mb-6 text-[#4a3728] leading-snug text-center">질문 내용</h2>
+            
+            <div class="space-y-4">
+                <input type="text" id="input-answer" placeholder="정답을 입력하세요" class="w-full p-4 border-2 border-[#8b4513] rounded-lg text-center text-xl focus:outline-none focus:ring-2 focus:ring-[#8b4513]" onkeypress="if(event.keyCode==13) submitAnswer()">
+                <button onclick="submitAnswer()" class="w-full custom-button py-4 rounded-lg font-bold text-xl">정답 제출</button>
+            </div>
+        </div>
+
+        <!-- 결과 화면 -->
+        <div id="screen-result" class="hidden text-center">
+            <h2 class="text-3xl font-bold mb-4 text-[#4a3728]">임무 결과</h2>
+            <div class="bg-white p-6 rounded-lg border-2 border-[#d2b48c] mb-6">
+                <p id="result-text" class="text-2xl mb-2 font-bold"></p>
+                <p id="result-rank" class="text-lg text-[#6d4c41]"></p>
+            </div>
+            
+            <div id="failed-questions-notice" class="mb-6 text-red-600 font-bold hidden">
+                ⚠️ 아직 정복하지 못한 역사적 사건들이 있습니다.
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <button id="btn-retry-failed" onclick="startRetryMode()" class="custom-button py-3 rounded-lg font-bold hidden">틀린 문제 다시 풀기</button>
+                <button onclick="location.reload()" class="bg-gray-200 text-gray-700 py-3 rounded-lg font-bold hover:bg-gray-300 transition">처음으로</button>
+            </div>
+        </div>
+
+        <!-- 관리자 화면 -->
+        <div id="screen-admin" class="hidden">
+            <h2 class="text-2xl font-bold mb-4 text-[#4a3728]">📊 학습 데이터 관리</h2>
+            <div class="overflow-y-auto max-h-64 mb-6">
+                <table class="w-full text-sm text-left text-gray-700">
+                    <thead class="bg-[#4a3728] text-white sticky top-0">
+                        <tr>
+                            <th class="p-2">학번</th>
+                            <th class="p-2">이름</th>
+                            <th class="p-2">점수</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-table-body"></tbody>
+                </table>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="downloadCSV()" class="flex-1 bg-green-700 text-white py-2 rounded">CSV 다운로드</button>
+                <button onclick="closeAdmin()" class="flex-1 bg-gray-500 text-white py-2 rounded">닫기</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 퀴즈 데이터 ---
+        const quizData = [
+            {
+                q: "19세기 중반, 연해주를 차지하며 조선과 국경을 맞대게 된 이 국가는 어디입니까?",
+                img: "https://upload.wikimedia.org/wikipedia/commons/6/6e/China-Manchukuo-map.png",
+                answer: ["러시아"]
+            },
+            {
+                q: "대원군이 러시아 견제를 위해 접촉을 시도했던 선교사들의 소속 국가는 어디입니까?",
+                img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQHKlbUW1C_1c9f7M718DLDTJhsFnMK4d0wHw&s",
+                answer: ["프랑스"]
+            },
+            {
+                q: "당시 조선 연안에 나타난 모양이 이상한 서양 배를 무엇이라 불렀습니까?",
+                img: "https://cdn.m-joongang.com/news/photo/202306/20230622_1_338011.jpg",
+                answer: ["이양선"]
+            },
+            {
+                q: "프랑스 신부와 천주교도를 처형하여 병인양요의 원인이 된 사건은 무엇입니까?",
+                img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQMnGC8e1NmVigAJyry06amUtxXhWbMlX38Sg&s",
+                answer: ["병인박해"]
+            },
+            {
+                q: "1866년 프랑스군이 강화도를 침범한 이 사건의 명칭은 무엇입니까?",
+                img: "https://cdn.m-joongang.com/news/photo/201702/20170228_1_315669.jpg",
+                answer: ["병인양요"]
+            },
+            {
+                q: "병인양요 때 문수산성에서 프랑스군에 맞서 싸운 장군은 누구입니까?",
+                img: "https://img.khan.co.kr/news/2017/05/16/l_2017051601002236700176591.jpg",
+                answer: ["한성근"]
+            },
+            {
+                q: "병인양요 때 정족산성에서 프랑스군을 격퇴한 장군은 누구입니까?",
+                img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRk78Cr0ggVnZFFhaj1MpZcWobTjlQJ2MfwGA&s",
+                answer: ["양헌수"]
+            },
+            {
+                q: "프랑스군이 강화도에서 약탈해갔던 조선 왕실의 기록물은 무엇입니까?",
+                img: "https://i.namu.wiki/i/5QV2p0JZz-udztwknPpxeEKqTycdSEqagtksOeCuEA84hte1X9ZJITywCCidIVSUE5kK9wxU2yx584UFfip33cuUb14gbIrxaZIwW1448hHbCc28Ek0NYF_LcrLGSB4FgCx8g1OetS5fehYXgbJt9w.webp",
+                answer: ["외규장각의궤", "외규장각 의궤"]
+            },
+            {
+                q: "평양 관민들이 불태워버린 미국의 상선 이름은 무엇입니까?",
+                img: "https://image.kmib.co.kr/online_image/2022/0331/2022033021400952775_1648644009_0924238167.jpg",
+                answer: ["제너럴셔먼호", "제너럴 셔먼호"]
+            },
+            {
+                q: "남연군의 묘를 도굴하려다 실패하여 서양에 대한 반감을 키운 독일 상인은?",
+                img: "https://i.namu.wiki/i/aVYTCkPniZiPtLJMES8hk0n_eshFFwJOTVZ5SSLIORYLb7JbqiyKK4va0YYo2Ft33o1jr6HTujuhVJspJ_pRp0-GL2ic7pUGg4syXeksvxMDkG5tdKc5XDwDnpumO3OSfFkdKuIjlqKAt4LO8XjHGw.webp",
+                answer: ["오페르트"]
+            },
+            {
+                q: "1871년 미군이 강화도를 침략하여 발생한 사건은 무엇입니까?",
+                img: "https://i.namu.wiki/i/LnjI8SLSsAANdP-x_BjSNGnBkZHIlD8JkWLgkVzee_0KPPGDfuowBj29QYfinpdZ6gqH8L8_9pW9D-axq_nBhznyhZbPA8ZGFaoLLEnzYxXB9lJD4EZFg33x6IPFjTAAEJlv0VW3JBaPlt3jp4cyWA.webp",
+                answer: ["신미양요"]
+            },
+            {
+                q: "신미양요 당시 광성보에서 장렬히 전사한 조선의 장군은 누구입니까?",
+                img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcStx0Ao8qQrfqvIffBPA-pd1vuCtE4gn6gbIA&s",
+                answer: ["어재연"]
+            },
+            {
+                q: "신미양요 때 미군이 전리품으로 탈취했던 장군의 깃발을 무엇이라 합니까?",
+                img: "https://i.namu.wiki/i/U4jZtX1XgpckZR3GEBQCM-sVmmTlDQTSPe5A2qbXnczpQX87WUgq3jRTXGR-L6FjWIwOlr4-LGUaYjhp3zDOpht6NNXoJqPGr8CDkM84JKCfUiScj-vtOgqcmroK0GXL5fEMePTqBI_sCxQVQJZKrg.webp",
+                answer: ["수자기"]
+            },
+            {
+                q: "통상 수교 거부 의지를 널리 알리기 위해 전국에 세운 비석은?",
+                img: "https://minio.nculture.org/amsweb-opt/multimedia_assets/64/72448/65507/c/%EA%B0%80%EB%8D%95%EB%8F%84-%EC%B2%99%ED%99%94%EB%B9%84_%EB%AC%B8%ED%99%94%EC%9E%AC%EC%B2%AD_%EC%A0%9C1%EC%9C%A0%ED%98%95-full-size.jpg",
+                answer: ["척화비"]
+            },
+            {
+                q: "척화비 내용: 서양 오랑캐가 침범함에 싸우지 않는 것은 곧 ( )하는 것이다.",
+                img: "https://minio.nculture.org/amsweb-opt/multimedia_assets/64/72448/65507/c/%EA%B0%80%EB%8D%95%EB%8F%84-%EC%B2%99%ED%99%94%EB%B9%84_%EB%AC%B8%ED%99%94%EC%9E%AC%EC%B2%AD_%CC%A0%EC%A0%9C1%EC%9C%A0%ED%98%95-full-size.jpg",
+                answer: ["화친"]
+            }
+        ];
+
+        let currentUser = { id: "", name: "", score: 0 };
+        let currentQuizIndex = 0;
+        let selectedQuizSet = [];
+        let wrongAnswers = [];
+        let isRetryMode = false;
+        let stats = JSON.parse(localStorage.getItem('chosun_stats_v2') || '[]');
+
+        function startGame() {
+            const id = document.getElementById('input-student-id').value.trim();
+            const name = document.getElementById('input-name').value.trim();
+            
+            if(!id || !name) {
+                alert("학번과 이름을 입력해주세요!");
+                return;
+            }
+            
+            currentUser = { id, name, score: 0 };
+            currentQuizIndex = 0;
+            selectedQuizSet = [...quizData];
+            wrongAnswers = [];
+            isRetryMode = false;
+            
+            showScreen('screen-quiz');
+            loadQuiz();
+        }
+
+        function loadQuiz() {
+            const quiz = selectedQuizSet[currentQuizIndex];
+            document.getElementById('quiz-progress').innerText = isRetryMode ? 
+                `패자부활전: ${currentQuizIndex + 1}/${selectedQuizSet.length}` : 
+                `문항: ${currentQuizIndex + 1}/${selectedQuizSet.length}`;
+            
+            document.getElementById('quiz-image').src = quiz.img;
+            document.getElementById('quiz-question').innerText = quiz.q;
+            document.getElementById('input-answer').value = '';
+            document.getElementById('input-answer').focus();
+        }
+
+        function submitAnswer() {
+            const userAnswer = document.getElementById('input-answer').value.trim().replace(/\s/g, '');
+            const quiz = selectedQuizSet[currentQuizIndex];
+            
+            // 정답 목록의 모든 항목에서 공백을 제거하고 비교
+            const isCorrect = quiz.answer.some(ans => ans.replace(/\s/g, '') === userAnswer);
+
+            if(isCorrect) {
+                if(!isRetryMode) currentUser.score++;
+            } else {
+                if(!isRetryMode) {
+                    wrongAnswers.push(quiz);
+                }
+            }
+            
+            currentQuizIndex++;
+            if(currentQuizIndex < selectedQuizSet.length) {
+                loadQuiz();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            showScreen('screen-result');
+            const resultText = document.getElementById('result-text');
+            const resultRank = document.getElementById('result-rank');
+            const retryBtn = document.getElementById('btn-retry-failed');
+            const failedNotice = document.getElementById('failed-questions-notice');
+
+            if(!isRetryMode) {
+                stats.push({ ...currentUser, date: new Date().toLocaleString() });
+                localStorage.setItem('chosun_stats_v2', JSON.stringify(stats));
+                
+                const sortedStats = [...stats].sort((a, b) => b.score - a.score);
+                const myRank = sortedStats.findIndex(s => s.id === currentUser.id && s.name === currentUser.name) + 1;
+                
+                resultText.innerText = `${currentUser.score} / ${quizData.length}점`;
+                resultRank.innerText = `현재 랭킹: ${myRank}위 (${stats.length}명 중)`;
+                
+                if(wrongAnswers.length > 0) {
+                    retryBtn.classList.remove('hidden');
+                    failedNotice.classList.remove('hidden');
+                } else {
+                    retryBtn.classList.add('hidden');
+                    failedNotice.classList.add('hidden');
+                    resultText.innerHTML += "<br><span class='text-green-600 text-lg'>완벽한 역사 특파원이시군요!</span>";
+                }
+            } else {
+                resultText.innerText = "복습 완료!";
+                resultRank.innerText = "틀린 문제를 모두 다시 확인했습니다.";
+                retryBtn.classList.add('hidden');
+                failedNotice.classList.add('hidden');
+            }
+        }
+
+        function startRetryMode() {
+            isRetryMode = true;
+            selectedQuizSet = [...wrongAnswers];
+            currentQuizIndex = 0;
+            showScreen('screen-quiz');
+            loadQuiz();
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('#game-container > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function showAdminPrompt() {
+            const pw = prompt("관리자 비밀번호를 입력하세요:");
+            if(pw === '4227') {
+                showScreen('screen-admin');
+                renderAdminTable();
+            } else if(pw !== null) {
+                alert("비밀번호가 틀렸습니다.");
+            }
+        }
+
+        function renderAdminTable() {
+            const tbody = document.getElementById('admin-table-body');
+            tbody.innerHTML = '';
+            stats.forEach(s => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td class="p-2 border-b">${s.id}</td><td class="p-2 border-b">${s.name}</td><td class="p-2 border-b">${s.score}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function downloadCSV() {
+            if(stats.length === 0) return;
+            let csv = "학번,이름,점수,날짜\n";
+            stats.forEach(s => csv += `${s.id},${s.name},${s.score},${s.date}\n`);
+            const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "chosun_quiz_data.csv";
+            link.click();
+        }
+
+        function closeAdmin() {
+            showScreen('screen-login');
+        }
+    </script>
+</body>
+</html>
